@@ -43,11 +43,27 @@ If one recipient has a classic v4 key, the message is not quantum-safe for anyon
 
 ## Getting the installers
 
-GitHub builds both on every push to `main`. Open **Actions**, choose the latest **Build**, and download
-`windows-installer` (`.msi`) or `android-apk` (`.apk`) under **Artifacts**.
+Download them from the [Releases page](https://github.com/MrCruello/openpgp-encryption-application/releases/latest):
+the `.msi` for Windows or the `.apk` for Android.
 
 - **Windows** will show a SmartScreen warning, because the installer is not signed with a paid certificate.
 - **Android** will ask you to allow installing apps from this source. Android 8 or newer is needed.
+
+To check a download, compare its SHA-256 checksum with `SHA256SUMS.txt` from the same page. With the
+[GitHub CLI](https://cli.github.com) you can also check that GitHub built it from this repository:
+
+```bash
+gh attestation verify PGP-App-1.0.0.msi --repo MrCruello/openpgp-encryption-application
+```
+
+### Make a new release
+
+1. Raise `version` in `build.gradle` and `versionCode` in `android/build.gradle`, and update `RELEASE_NOTES.md`.
+2. Push to `main`.
+3. Open **Actions → Build → Run workflow**, tick **Publish a release** and start it.
+   The release is public as soon as all tests pass.
+
+Every push to `main` also builds both files without releasing them. They are under **Artifacts** of that build.
 
 ### Set up a permanent Android signing key first
 
@@ -76,7 +92,8 @@ To get the base64 text in Windows PowerShell:
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\release.keystore")) | Set-Clipboard
 ```
 
-For each new version, raise `version` in `build.gradle` and `versionCode` in `android/build.gradle`.
+A release also checks the certificate's fingerprint. If you use another key, change `CERTIFICATE` in
+`.github/workflows/build.yml`.
 
 ## Building it yourself
 
