@@ -30,7 +30,8 @@ const click = title => page.locator('main').getByRole('button', { name: title })
 const dialog = id => page.locator(`#${id}[open]`);
 const idle = () => page.locator('#busy:not([open])').waitFor({ state: 'attached' });
 let shot = 0;
-const picture = async title => screenshots && page.screenshot({ path: join(screenshots, `${browserName}-${++shot}-${title}.png`) });
+// To hide the text cursor, Playwright would add a style, which the page's policy refuses
+const picture = async title => screenshots && page.screenshot({ caret: 'initial', path: join(screenshots, `${browserName}-${++shot}-${title}.png`) });
 
 async function create(profile, person, password, remember) {
   await click('Create key');
