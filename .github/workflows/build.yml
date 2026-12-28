@@ -166,10 +166,54 @@ jobs:
           name: android-test-reports
           path: '*/build/reports'
 
+  web:
+    name: Web version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Only the Java core is built here; an empty value leaves the Android module out
+      ANDROID_HOME: ''
+      ANDROID_SDK_ROOT: ''
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Test and build
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+      - name: Exchange keys and messages with the Java version
+        working-directory: web
+        run: node test/exchange.mjs
+      - name: Use the page in Chrome, Firefox and Safari's engine
+        working-directory: web
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium firefox webkit
+          mkdir screenshots
+          for browser in chromium firefox webkit; do node test/page.mjs "$browser" screenshots; done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-page
+          path: web/build/*.html
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: web-check
+          path: web/screenshots
+
   release:
     name: Publish release
     if: inputs.release && github.ref == 'refs/heads/main'
-    needs: [windows, java, android]
+    needs: [windows, java, android, web]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -199,6 +243,7 @@ jobs:
           mv download/windows-portable/*.zip "dist/PGP-App-$VERSION-portable.zip"
           mv download/java-app/*.jar "dist/PGP-App-$VERSION.jar"
           mv download/android-apk/*.apk "dist/PGP-App-$VERSION.apk"
+          mv download/web-page/*.html "dist/PGP-App-$VERSION.html"
           cp core/src/main/resources/THIRD-PARTY-NOTICES.txt dist/
           cd dist
           sha256sum PGP-App-* | tee SHA256SUMS.txt

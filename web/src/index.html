@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="%CSP%">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>PGP App</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%231f6f5c'/%3E%3Cpath d='M8 11V8.500a4 4 0 0 1 8 0V11' fill='none' stroke='white' stroke-width='2'/%3E%3Crect x='6' y='11' width='12' height='8' rx='1.500' fill='white'/%3E%3C/svg%3E">
+<style>%STYLE%</style>
+</head>
+<body>
+<header>
+  <h1>PGP App</h1>
+  <nav aria-label="Pages">
+    <button type="button" data-page="keys" aria-current="page">Keys</button>
+    <button type="button" data-page="encrypt">Encrypt / Sign</button>
+    <button type="button" data-page="decrypt">Decrypt / Verify</button>
+  </nav>
+</header>
+
+<noscript><p class="banner">This page needs JavaScript. It works without internet and sends nothing.</p></noscript>
+<p class="banner" id="banner" role="alert" hidden></p>
+
+<main>
+  <section id="keys" aria-label="Keys">
+    <div class="actions">
+      <button type="button" class="primary" id="create-key">Create key</button>
+      <button type="button" id="import-key">Import key</button>
+    </div>
+    <p class="empty" id="no-keys">No keys yet. Create your own key, or import a public key someone gave you.</p>
+    <ul class="list" id="key-list"></ul>
+  </section>
+
+  <section id="encrypt" aria-label="Encrypt and sign" hidden>
+    <fieldset>
+      <legend>Recipients</legend>
+      <p class="empty" id="no-recipients">First import the public keys of the people you write to.</p>
+      <div id="recipients"></div>
+    </fieldset>
+    <fieldset id="own-options">
+      <legend>My key</legend>
+      <p class="empty" id="no-own-key">To sign, first create a key of your own on the Keys page.</p>
+      <div id="own-key-options">
+        <select id="own-key" aria-label="My key"></select>
+        <label class="check"><input type="checkbox" id="include-me" checked> Let me read it too</label>
+        <label class="check"><input type="checkbox" id="sign" checked> Sign, to prove it comes from me</label>
+        <label id="choice-row">Signature type
+          <select id="choice">
+            <option value="default">Standard (ML-DSA or Ed25519)</option>
+            <option value="slhdsa">SLH-DSA-SHAKE-256s (slow, large)</option>
+            <option value="both">Both signatures</option>
+          </select>
+        </label>
+      </div>
+    </fieldset>
+    <p class="note" id="quantum" role="status"></p>
+    <label>Text
+      <textarea id="plain" rows="7" placeholder="Type or paste your text here"></textarea>
+    </label>
+    <div class="actions">
+      <button type="button" class="primary" id="encrypt-text">Encrypt text</button>
+      <button type="button" id="sign-text">Sign only</button>
+      <button type="button" id="encrypt-files">Encrypt files…</button>
+      <button type="button" id="sign-files">Sign files…</button>
+    </div>
+    <div class="results" id="encrypt-results" aria-live="polite"></div>
+  </section>
+
+  <section id="decrypt" aria-label="Decrypt and verify" hidden>
+    <label>Encrypted or signed text
+      <textarea id="cipher" class="mono" rows="7" spellcheck="false" placeholder="Paste the encrypted or signed text here"></textarea>
+    </label>
+    <div class="actions">
+      <button type="button" class="primary" id="decrypt-text">Decrypt / verify text</button>
+      <button type="button" id="decrypt-files">Decrypt files…</button>
+      <button type="button" id="verify-file">Check .sig file…</button>
+    </div>
+    <div class="results" id="decrypt-results" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer>
+  <span>Version %VERSION%. Works without internet and sends nothing.</span>
+  <button type="button" class="link" id="show-notices">Licences</button>
+</footer>
+
+<dialog id="create-dialog">
+  <form method="dialog">
+    <h2>Create key</h2>
+    <fieldset id="profiles"><legend>Kind of key</legend></fieldset>
+    <label>Name <input id="name" autocomplete="off" maxlength="200" required></label>
+    <label>Email <input id="email" type="text" inputmode="email" autocomplete="off" maxlength="200" required></label>
+    <label>Password <input id="new-password" type="password" autocomplete="new-password" required></label>
+    <label>Repeat password <input id="new-password-again" type="password" autocomplete="new-password" required></label>
+    <p class="hint">Use several random words. There is no way to recover a lost password.</p>
+    <label class="check"><input type="checkbox" id="create-remember"> Remember in this browser</label>
+    <p class="hint">Otherwise the key is gone when you close this page, unless you back it up.</p>
+    <p class="error" role="alert"></p>
+    <div class="actions"><button type="submit" class="primary">Create</button><button type="button" data-close>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="import-dialog">
+  <form method="dialog">
+    <h2>Import key</h2>
+    <label>Key as text <textarea id="import-text" class="mono" rows="6" spellcheck="false" placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----"></textarea></label>
+    <label>Or key files <input type="file" id="import-files" multiple></label>
+    <label class="check"><input type="checkbox" id="import-remember"> Remember in this browser</label>
+    <p class="hint">Otherwise the key is gone when you close this page.</p>
+    <p class="error" role="alert"></p>
+    <div class="actions"><button type="submit" class="primary">Import</button><button type="button" data-close>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="key-dialog"><div id="key-details"></div></dialog>
+
+<dialog id="password-dialog">
+  <form method="dialog">
+    <h2>Password</h2>
+    <p id="password-for"></p>
+    <label>Password <input id="password" type="password" autocomplete="off" required></label>
+    <div class="actions"><button type="submit" class="primary">OK</button><button type="button" data-close>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="change-dialog">
+  <form method="dialog">
+    <h2>Change password</h2>
+    <label>Current password <input id="old-password" type="password" autocomplete="off" required></label>
+    <label>New password <input id="changed-password" type="password" autocomplete="new-password" required></label>
+    <label>Repeat password <input id="changed-password-again" type="password" autocomplete="new-password" required></label>
+    <p class="hint">Backups you made earlier still use the old password.</p>
+    <p class="error" role="alert"></p>
+    <div class="actions"><button type="submit" class="primary">Change</button><button type="button" data-close>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="message-dialog" role="alertdialog" aria-labelledby="message-title">
+  <form method="dialog">
+    <h2 id="message-title"></h2>
+    <p id="message-text"></p>
+    <div class="actions"><button type="submit" class="primary" id="message-ok">Close</button><button type="button" data-close id="message-cancel">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="notices-dialog">
+  <h2>Licences</h2>
+  <pre>%NOTICES%</pre>
+  <div class="actions"><button type="button" data-close>Close</button></div>
+</dialog>
+
+<dialog id="busy"><div class="spinner"></div><p id="busy-text" role="status"></p></dialog>
+
+<script>%SCRIPT%</script>
+</body>
+</html>

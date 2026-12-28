@@ -1,0 +1,12 @@
+PGP App for the web includes software made by others.
+
+==============================================================================
+OpenPGP.js 6.3.1, Proton edition, changed for PGP App
+==============================================================================
+
+Copyright (C) the OpenPGP.js contributors and Proton AG.
+Licensed under the GNU Lesser General Public License, version 3 or later. The text is below.
+Original: https://github.com/ProtonMail/openpgpjs, commit 36198c3
+Added for PGP App: ML-DSA-87+Ed448, SLH-DSA-SHAKE-256s and ML-KEM-1024+X448.
+The changed source, and everything needed to build this page from it again:
+https://github.com/MrCruello/openpgp-encryption-application/tree/v%VERSION%/web

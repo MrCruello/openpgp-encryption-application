@@ -28,3 +28,13 @@ test {
     environment 'LC_ALL', 'C.UTF-8'
     testLogging { events 'failed'; exceptionFormat = 'full' }
 }
+
+// The Java side of web/test/exchange.mjs
+tasks.register('webExchange', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'org.pgpapp.core.WebExchange'
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    // File names with accents need a UTF-8 locale on Linux
+    environment 'LC_ALL', 'C.UTF-8'
+    args providers.gradleProperty('exchange').getOrElse('').tokenize(',')
+}
