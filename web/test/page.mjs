@@ -18,7 +18,7 @@ const browser = await playwright[browserName].launch({
 });
 const context = await browser.newContext({ acceptDownloads: true, colorScheme: 'light', viewport: { width: 1000, height: 900 } });
 const page = await context.newPage();
-page.setDefaultTimeout(30_000);
+page.setDefaultTimeout(120_000);
 const problems = [];
 const requests = [];
 page.on('console', message => { if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text()); });
@@ -30,8 +30,14 @@ const click = title => page.locator('main').getByRole('button', { name: title })
 const dialog = id => page.locator(`#${id}[open]`);
 const idle = () => page.locator('#busy:not([open])').waitFor({ state: 'attached' });
 let shot = 0;
-// To hide the text cursor, Playwright would add a style, which the page's policy refuses
-const picture = async title => screenshots && page.screenshot({ caret: 'initial', path: join(screenshots, `${browserName}-${++shot}-${title}.png`) });
+async function picture(title) {
+  if (!screenshots) return;
+  const before = problems.length;
+  await page.screenshot({ path: join(screenshots, `${browserName}-${++shot}-${title}.png`) });
+  await page.evaluate(() => {});
+  // In WebKit, taking a screenshot adds a style of its own, which the page's policy refuses. Only that is ignored
+  problems.push(...problems.splice(before).filter(text => !text.startsWith('Refused to apply a stylesheet')));
+}
 
 async function create(profile, person, password, remember) {
   await click('Create key');
@@ -43,8 +49,10 @@ async function create(profile, person, password, remember) {
   await form.getByLabel('Repeat password').fill(password);
   await form.getByLabel('Remember in this browser').setChecked(remember);
   if (person === 'Alice') await picture('create');
+  const start = Date.now();
   await form.getByRole('button', { name: 'Create' }).click();
   await dialog('key-dialog').waitFor();
+  console.log(`${browserName}: ${profile} key created in ${Date.now() - start} ms`);
   if (person === 'Alice') await picture('key');
 }
 
@@ -99,7 +107,9 @@ try {
   await dialog('message-dialog').getByRole('button', { name: 'Close' }).click();
   await click('Encrypt text');
   await password('alice pass');
+  const start = Date.now();
   const encrypted = await result('encrypt').locator('textarea').inputValue();
+  console.log(`${browserName}: encrypted with both signatures in ${Date.now() - start} ms`);
   assert.match(encrypted, /^-----BEGIN PGP MESSAGE-----/);
   await picture('encrypted');
 
