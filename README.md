@@ -70,7 +70,8 @@ Download them from the [Releases page](https://github.com/MrCruello/openpgp-encr
   or copy the `data` folder. Anyone who finds a lost USB stick can try to guess your password, so use a long one.
 - **Java**: start it with `java -jar PGP-App-1.2.0.jar` (use the name of your file). It does not run on a Mac.
 - **Web**: save the `.html` file and open it in your browser. Nothing is installed. Files are held in memory,
-  so use another version for files of several hundred MB or more. The slow SLH-DSA signature takes about 10 seconds.
+  so use another version for files of several hundred MB or more. An SLH-DSA signature, or creating a
+  high security key, takes about 5 seconds in Chrome, Edge and Safari and 20 to 30 seconds in Firefox.
 
 - **Windows** will show a SmartScreen warning, because the program is not signed with a paid certificate.
 - **Android** will ask you to allow installing apps from this source. Android 8 or newer is needed.
