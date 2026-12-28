@@ -1,6 +1,6 @@
 # PGP App
 
-Encrypts, signs and decrypts text and files with OpenPGP, on Windows, Android, Linux and Mac.
+Encrypts, signs and decrypts text and files with OpenPGP, on Windows, Android and Linux.
 All versions use the same code for keys and messages (`core`) and exchange keys and messages with each other.
 
 ## Key types
@@ -37,7 +37,7 @@ If one recipient has a classic v4 key, the message is not quantum-safe for anyon
   | Version | Keys |
   |---|---|
   | Windows installer, or Java on Windows | `%APPDATA%\PgpApp` |
-  | Java on Linux or Mac | `.pgp-app` in your home folder |
+  | Java on Linux | `.pgp-app` in your home folder |
   | Windows portable | the `data` folder next to the program: **deleting the program's folder deletes them** |
   | Android | the app's private storage: **uninstalling the app deletes them** |
 
@@ -57,13 +57,12 @@ Download them from the [Releases page](https://github.com/MrCruello/openpgp-encr
 |---|---|
 | `PGP-App-….msi` | Windows, installed |
 | `PGP-App-…-portable.zip` | Windows, without installing, for example on a USB stick |
-| `PGP-App-….jar` | Windows, Linux and Macs with Apple chips, if Java 17 or newer is installed |
+| `PGP-App-….jar` | 64-bit Windows and Linux, if Java 17 or newer is installed |
 | `PGP-App-….apk` | Android 8 or newer |
 
 - **Portable**: unpack the `.zip` and start `PGP App.exe`. To update, unpack the new version over the old one,
   or copy the `data` folder. Anyone who finds a lost USB stick can try to guess your password, so use a long one.
-- **Java**: start it with `java -jar PGP-App-1.1.0.jar` (use the name of your file). Intel Macs are not supported.
-  A Mac may block the downloaded file until you allow it under **System Settings → Privacy & Security**.
+- **Java**: start it with `java -jar PGP-App-1.1.0.jar` (use the name of your file). It does not run on a Mac.
 
 - **Windows** will show a SmartScreen warning, because the program is not signed with a paid certificate.
 - **Android** will ask you to allow installing apps from this source. Android 8 or newer is needed.

@@ -18,8 +18,8 @@ def javafxPlatform = os.contains('win') ? 'win' :
 
 def javafxVersion = '21.0.9'
 def javafxModules = ['base', 'graphics', 'controls']
-// Systems the Java version runs on. Intel Macs need other files with the same names as mac-aarch64.
-def javaAppPlatforms = ['win', 'linux', 'mac-aarch64']
+// Systems the Java version runs on
+def javaAppPlatforms = ['win', 'linux']
 
 configurations {
     javaAppJavafx { transitive = false }
@@ -52,7 +52,7 @@ test {
 // The Java version: one file that needs only Java 17 or newer.
 tasks.register('javaApp', Jar) {
     group = 'distribution'
-    description = 'Builds one .jar that runs on Windows, Linux and Macs with Apple chips.'
+    description = 'Builds one .jar that runs on Windows and Linux.'
     archiveFileName = "PGP-App-${project.version}.jar"
     destinationDirectory = layout.buildDirectory.dir('java-app')
     manifest {

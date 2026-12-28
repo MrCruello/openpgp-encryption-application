@@ -1,12 +1,12 @@
 PGP App encrypts, signs and decrypts text and files with OpenPGP, for any number of recipients.
 
-**New in 1.1.0:** a portable version for Windows and a Java version that also runs on Linux and Mac.
+**New in 1.1.0:** a portable version for Windows and a Java version that also runs on Linux.
 
 | Download | For |
 |---|---|
 | `PGP-App-1.1.0.msi` | Windows (64-bit), installed |
 | `PGP-App-1.1.0-portable.zip` | Windows (64-bit), without installing: unpack it and start `PGP App.exe` |
-| `PGP-App-1.1.0.jar` | Windows, Linux (64-bit) and Macs with Apple chips, with Java 17 or newer: `java -jar PGP-App-1.1.0.jar` |
+| `PGP-App-1.1.0.jar` | Windows and Linux (64-bit), with Java 17 or newer: `java -jar PGP-App-1.1.0.jar` |
 | `PGP-App-1.1.0.apk` | Android 8 or newer |
 
 **Updating:** install the new `.msi` or `.apk` over version 1.0.0. Your keys are kept.
@@ -18,7 +18,7 @@ PGP App encrypts, signs and decrypts text and files with OpenPGP, for any number
 - Automated tests pass, and the desktop versions are installed and started on real systems for every release.
   They have not yet been tried by many people.
 - The code has not had an independent security audit.
-- Windows and Mac warn about an unknown publisher, because the programs have no paid certificate.
+- Windows warns about an unknown publisher, because the programs have no paid certificate.
 - GnuPG 2.4 cannot use these keys, including the v4 type.
 
 To check a download, compare it with `SHA256SUMS.txt`. The
