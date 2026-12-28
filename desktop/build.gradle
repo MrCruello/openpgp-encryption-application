@@ -1,0 +1,77 @@
+plugins {
+    id 'application'
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// JavaFX has a separate build for each operating system
+def os = System.getProperty('os.name').toLowerCase()
+def arm = System.getProperty('os.arch') == 'aarch64'
+def javafxPlatform = os.contains('win') ? 'win' :
+        os.contains('mac') ? (arm ? 'mac-aarch64' : 'mac') : (arm ? 'linux-aarch64' : 'linux')
+
+dependencies {
+    implementation project(':core')
+    ['base', 'graphics', 'controls'].each {
+        implementation "org.openjfx:javafx-${it}:21.0.9:${javafxPlatform}"
+    }
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+application {
+    mainClass = 'org.pgpapp.desktop.Launcher'
+    applicationName = 'pgp-app'
+}
+
+test {
+    useJUnitPlatform()
+    // Tests open real windows: on a server without a screen, run them with xvfb-run
+    systemProperty 'pgpapp.screenshots', layout.buildDirectory.dir('screenshots').get().asFile.path
+    environment 'LC_ALL', 'C.UTF-8'
+    testLogging { events 'failed'; exceptionFormat = 'full' }
+}
+
+// Builds a program with its own Java runtime. -PpackageType=msi (needs Windows and WiX 3) or app-image.
+tasks.register('packageApp', Exec) {
+    dependsOn 'installDist'
+    group = 'distribution'
+    description = 'Packages the desktop app together with a Java runtime.'
+    def type = findProperty('packageType') ?: 'app-image'
+    def output = layout.buildDirectory.dir('package').get().asFile
+    def launcher = javaToolchains.launcherFor(java.toolchain)
+    inputs.dir layout.buildDirectory.dir('install/pgp-app/lib')
+    outputs.dir output
+    doFirst { delete output }
+
+    def options = [
+            '--type', type,
+            '--name', 'PGP App',
+            '--app-version', project.version,
+            '--vendor', 'PGP App',
+            '--description', 'Encrypt, sign and decrypt with OpenPGP',
+            '--input', layout.buildDirectory.dir('install/pgp-app/lib').get().asFile.path,
+            '--main-jar', "desktop-${project.version}.jar",
+            '--main-class', application.mainClass.get(),
+            '--add-modules', 'java.desktop,java.logging,java.naming,java.xml,jdk.unsupported',
+            '--java-options', '-Dfile.encoding=UTF-8',
+            // Keys made by other software can need 2 GiB to unlock
+            '--java-options', '-XX:MaxRAMPercentage=50',
+            '--dest', output.path]
+    if (os.contains('win')) {
+        options += ['--icon', file('src/package/icon.ico').path]
+        if (type == 'msi') {
+            // The UUID lets a newer version replace an older one. Never change it.
+            options += ['--win-menu', '--win-shortcut', '--win-dir-chooser', '--win-per-user-install',
+                        '--win-upgrade-uuid', '5b0c7c1e-6e55-4f0b-9a43-2d7f3c1f8a64']
+        }
+    }
+    executable = launcher.map { it.metadata.installationPath.file(os.contains('win') ? 'bin/jpackage.exe' : 'bin/jpackage').asFile.path }.get()
+    args options
+}

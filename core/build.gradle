@@ -1,0 +1,30 @@
+plugins {
+    id 'java-library'
+}
+
+// This module also runs on Android 8 (API 26): use only APIs that exist there.
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+dependencies {
+    api 'org.bouncycastle:bcpg-jdk18on:1.87'
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    // Test classes are independent of each other, so run them side by side.
+    maxParallelForks = Runtime.runtime.availableProcessors()
+    // One test unlocks the RFC's sample key, which needs 2 GiB by design
+    maxHeapSize = '3g'
+    // File names with accents need a UTF-8 locale on Linux
+    environment 'LC_ALL', 'C.UTF-8'
+    testLogging { events 'failed'; exceptionFormat = 'full' }
+}

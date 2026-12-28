@@ -1,0 +1,28 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'pgp-app'
+
+include 'core', 'desktop'
+
+// The Android module needs an Android SDK. Without one, the desktop app can still be built.
+def localProperties = file('local.properties')
+def hasAndroidSdk = System.getenv('ANDROID_HOME') || System.getenv('ANDROID_SDK_ROOT') ||
+        (localProperties.exists() && localProperties.text.contains('sdk.dir'))
+if (hasAndroidSdk) {
+    include 'android'
+} else {
+    logger.lifecycle('No Android SDK found (ANDROID_HOME is not set): skipping the android module.')
+}

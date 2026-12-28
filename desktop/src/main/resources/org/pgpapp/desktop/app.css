@@ -1,0 +1,19 @@
+.root {
+    -fx-font-size: 14px;
+    -fx-accent: #1f6f5c;
+    -fx-focus-color: #1f6f5c;
+}
+.heading, .key-name { -fx-font-weight: bold; }
+.muted { -fx-text-fill: #55605c; }
+.list-view:focused .list-cell:selected .muted { -fx-text-fill: white; }
+.mono .content, .mono { -fx-font-family: monospace; -fx-font-size: 12px; }
+.button { -fx-padding: 7 14 7 14; }
+.button.primary { -fx-base: #1f6f5c; -fx-text-fill: white; }
+.badge { -fx-padding: 1 8 1 8; -fx-background-radius: 9; -fx-font-size: 11px; }
+.badge.mine { -fx-background-color: #d5ebe4; -fx-text-fill: #124437; }
+.badge.contact { -fx-background-color: #e4e6ea; -fx-text-fill: #333a45; }
+.good, .caution, .bad { -fx-padding: 8 12 8 12; -fx-background-radius: 5; }
+.good { -fx-background-color: #d5ebe4; -fx-text-fill: #124437; }
+.caution { -fx-background-color: #fbeccb; -fx-text-fill: #5c3f00; }
+.bad { -fx-background-color: #f8d7d5; -fx-text-fill: #7d1410; -fx-font-weight: bold; }
+.busy { -fx-background-color: rgba(255, 255, 255, 0.85); }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#1F6F5C</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="primary_soft">#D5EBE4</color>
+    <color name="on_primary_soft">#124437</color>
+    <color name="good">#D5EBE4</color>
+    <color name="caution">#FBECCB</color>
+    <color name="bad">#F8D7D5</color>
+    <color name="status_text">#1B1B1B</color>
+    <color name="danger">#A3241D</color>
+</resources>

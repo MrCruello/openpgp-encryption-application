@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_keys" android:icon="@drawable/ic_key" android:title="@string/keys" />
+    <item android:id="@+id/nav_encrypt" android:icon="@drawable/ic_lock" android:title="@string/encrypt_sign" />
+    <item android:id="@+id/nav_decrypt" android:icon="@drawable/ic_open" android:title="@string/decrypt_verify" />
+</menu>
