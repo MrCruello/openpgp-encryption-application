@@ -198,7 +198,7 @@ jobs:
           npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium firefox webkit
           mkdir screenshots
-          for browser in chromium firefox webkit; do node test/page.mjs "$browser" screenshots; done
+          printf '%s\n' chromium firefox webkit | xargs -P 3 -I {} node test/page.mjs {} screenshots
       - uses: actions/upload-artifact@v7
         with:
           name: web-page

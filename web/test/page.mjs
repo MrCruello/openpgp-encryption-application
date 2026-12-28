@@ -188,9 +188,11 @@ try {
   // The page may not contact anything, even if its code tried to
   assert.deepEqual(problems, []);
   assert.deepEqual(requests, []);
-  const blocked = await page.evaluate(() => fetch('https://example.com/').then(() => false, () => true));
-  assert.equal(blocked, true);
-  assert.match(problems.join(), /Content.Security.Policy|connect-src/i);
+  const blockedBy = await page.evaluate(() => new Promise(resolve => {
+    document.addEventListener('securitypolicyviolation', event => resolve(event.effectiveDirective));
+    fetch('https://example.com/').then(() => resolve('nothing'), () => {});
+  }));
+  assert.equal(blockedBy, 'connect-src');
 
   await page.setViewportSize({ width: 375, height: 740 });
   await page.emulateMedia({ colorScheme: 'dark' });
