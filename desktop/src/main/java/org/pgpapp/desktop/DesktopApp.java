@@ -54,11 +54,11 @@ public class DesktopApp extends Application {
         return tab;
     }
 
-    /** %APPDATA%\PgpApp on Windows, ~/.pgp-app elsewhere. */
+    /** %APPDATA%\PgpApp on Windows, ~/.pgp-app elsewhere. The portable version sets a folder of its own. */
     static Path dataFolder() {
         String override = System.getProperty("pgpapp.home");
         if (override != null) {
-            return Paths.get(override);
+            return Paths.get(override).toAbsolutePath().normalize();
         }
         String appData = System.getenv("APPDATA");
         if (appData != null && System.getProperty("os.name").startsWith("Windows")) {

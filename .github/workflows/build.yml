@@ -44,18 +44,80 @@ jobs:
           $bin = Join-Path $env:WIX 'bin'
           if (-not (Test-Path (Join-Path $bin 'candle.exe'))) { throw "WiX was not found in $bin" }
           $bin >> $env:GITHUB_PATH
-      - name: Build installer
-        run: ./gradlew.bat :desktop:packageApp -PpackageType=msi --console=plain
+      - name: Build installer, portable version and Java version
+        shell: pwsh
+        run: |
+          ./gradlew.bat :desktop:packageApp -PpackageType=msi --console=plain
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./gradlew.bat :desktop:packageApp -PpackageType=portable :desktop:javaApp --console=plain
+          exit $LASTEXITCODE
+      - name: Install and start them
+        shell: pwsh
+        run: |
+          $version = [regex]::Match((Get-Content build.gradle -Raw), "version = '([0-9.]+)'").Groups[1].Value
+          ./.github/scripts/check-windows.ps1 -Version $version
       - uses: actions/upload-artifact@v7
         with:
           name: windows-installer
-          path: desktop/build/package/*.msi
+          path: desktop/build/package/msi/*.msi
           if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-portable
+          path: desktop/build/package/portable/*.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: java-app
+          path: desktop/build/java-app/*.jar
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-check
+          path: desktop/build/windows-check
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: windows-test-reports
           path: '*/build/reports'
+
+  java:
+    name: Java version on ${{ matrix.system }}
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/download-artifact@v8
+        with:
+          name: java-app
+      - name: Prepare a screen
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb libgtk-3-0t64
+          Xvfb :9 -screen 0 1100x800x24 &
+          echo "DISPLAY=:9" >> "$GITHUB_ENV"
+      - name: Start it
+        run: |
+          uname -sm
+          java -jar PGP-App-*.jar > app.log 2>&1 &
+          app=$!
+          for i in $(seq 60); do [ -d "$HOME/.pgp-app/keys" ] && break; sleep 1; done
+          sleep 10
+          cat app.log
+          kill -0 "$app" || { echo "::error::The app stopped"; exit 1; }
+          [ -d "$HOME/.pgp-app/keys" ] || { echo "::error::The app did not create its key folder"; exit 1; }
+          ! grep -E 'Exception|Error' app.log
+          kill "$app"
 
   android:
     name: Android app
@@ -113,7 +175,7 @@ jobs:
   release:
     name: Publish release
     if: inputs.release && github.ref == 'refs/heads/main'
-    needs: [windows, android]
+    needs: [windows, java, android]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -140,6 +202,8 @@ jobs:
         run: |
           mkdir dist
           mv download/windows-installer/*.msi "dist/PGP-App-$VERSION.msi"
+          mv download/windows-portable/*.zip "dist/PGP-App-$VERSION-portable.zip"
+          mv download/java-app/*.jar "dist/PGP-App-$VERSION.jar"
           mv download/android-apk/*.apk "dist/PGP-App-$VERSION.apk"
           cp core/src/main/resources/THIRD-PARTY-NOTICES.txt dist/
           cd dist

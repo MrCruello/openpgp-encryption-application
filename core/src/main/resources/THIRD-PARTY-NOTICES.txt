@@ -21,18 +21,18 @@ DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
 OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.**
 
 ==============================================================================
-Windows app: JavaFX 21.0.9 (base, graphics, controls)
+Desktop app, all versions: JavaFX 21.0.9 (base, graphics, controls)
 ==============================================================================
 
 Copyright (c) Oracle and/or its affiliates and the OpenJFX contributors.
 Licensed under the GNU General Public License version 2, with the Classpath
-Exception. The licence text is in runtime/legal/java.base/LICENSE and
-runtime/legal/java.base/ASSEMBLY_EXCEPTION in the program's folder, and at
-https://openjdk.org/legal/gplv2+ce.html
+Exception. The licence text is in the file LICENSE-GPL2-Classpath-Exception.txt
+inside the Java version (.jar), in the folder runtime/legal of the Windows
+versions, and at https://openjdk.org/legal/gplv2+ce.html
 Source code: https://github.com/openjdk/jfx21u/tree/21.0.9+1
 
 ==============================================================================
-Windows app: Java runtime (Eclipse Temurin 21, OpenJDK)
+Windows installer and portable version: Java runtime (Eclipse Temurin 21, OpenJDK)
 ==============================================================================
 
 Copyright (c) Oracle and/or its affiliates and the OpenJDK contributors.

@@ -1,7 +1,7 @@
 # PGP App
 
-Encrypts, signs and decrypts text and files with OpenPGP, on Windows and Android.
-Both apps use the same code for keys and messages (`core`) and exchange keys and messages with each other.
+Encrypts, signs and decrypts text and files with OpenPGP, on Windows, Android, Linux and Mac.
+All versions use the same code for keys and messages (`core`) and exchange keys and messages with each other.
 
 ## Key types
 
@@ -32,8 +32,16 @@ If one recipient has a classic v4 key, the message is not quantum-safe for anyon
 ## Good to know
 
 - Private keys are stored encrypted with your password (Argon2id and AES-256).
-- Windows keeps keys in `%APPDATA%\PgpApp`. Android keeps them in the app's private storage:
-  **uninstalling the app deletes them.**
+- Where the keys are:
+
+  | Version | Keys |
+  |---|---|
+  | Windows installer, or Java on Windows | `%APPDATA%\PgpApp` |
+  | Java on Linux or Mac | `.pgp-app` in your home folder |
+  | Windows portable | the `data` folder next to the program: **deleting the program's folder deletes them** |
+  | Android | the app's private storage: **uninstalling the app deletes them** |
+
+- To move keys to another version, use "Back up private key" and import the file there.
 - A decrypted file is released only after its integrity check has passed.
 - Names, emails, recipients' key IDs, and the approximate size of a message are not secret.
 - The Android app has no internet permission, is left out of backups and blocks screenshots.
@@ -44,16 +52,27 @@ If one recipient has a classic v4 key, the message is not quantum-safe for anyon
 ## Getting the installers
 
 Download them from the [Releases page](https://github.com/MrCruello/openpgp-encryption-application/releases/latest):
-the `.msi` for Windows or the `.apk` for Android.
 
-- **Windows** will show a SmartScreen warning, because the installer is not signed with a paid certificate.
+| File | For |
+|---|---|
+| `PGP-App-….msi` | Windows, installed |
+| `PGP-App-…-portable.zip` | Windows, without installing, for example on a USB stick |
+| `PGP-App-….jar` | Windows, Linux and Macs with Apple chips, if Java 17 or newer is installed |
+| `PGP-App-….apk` | Android 8 or newer |
+
+- **Portable**: unpack the `.zip` and start `PGP App.exe`. To update, unpack the new version over the old one,
+  or copy the `data` folder. Anyone who finds a lost USB stick can try to guess your password, so use a long one.
+- **Java**: start it with `java -jar PGP-App-1.1.0.jar` (use the name of your file). Intel Macs are not supported.
+  A Mac may block the downloaded file until you allow it under **System Settings → Privacy & Security**.
+
+- **Windows** will show a SmartScreen warning, because the program is not signed with a paid certificate.
 - **Android** will ask you to allow installing apps from this source. Android 8 or newer is needed.
 
 To check a download, compare its SHA-256 checksum with `SHA256SUMS.txt` from the same page. With the
 [GitHub CLI](https://cli.github.com) you can also check that GitHub built it from this repository:
 
 ```bash
-gh attestation verify PGP-App-1.0.0.msi --repo MrCruello/openpgp-encryption-application
+gh attestation verify PGP-App-1.1.0.msi --repo MrCruello/openpgp-encryption-application
 ```
 
 ### Make a new release
@@ -104,7 +123,9 @@ On Windows, use `gradlew.bat` in place of `./gradlew`.
 |---|---|
 | `./gradlew test` | runs all tests (desktop tests need a screen; use `xvfb-run` on a server) |
 | `./gradlew :desktop:run` | starts the desktop app |
-| `./gradlew :desktop:packageApp -PpackageType=msi` | `desktop/build/package/*.msi` (on Windows only) |
+| `./gradlew :desktop:packageApp -PpackageType=msi` | `desktop/build/package/msi/*.msi` (on Windows only) |
+| `./gradlew :desktop:packageApp -PpackageType=portable` | `desktop/build/package/portable/*.zip` for the system it is built on |
+| `./gradlew :desktop:javaApp` | `desktop/build/java-app/*.jar` |
 | `./gradlew :android:assembleRelease` | `android/build/outputs/apk/release/*.apk` |
 
 The tests include the sample messages, keys and signatures published in RFC 9980.

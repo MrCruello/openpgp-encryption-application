@@ -7,6 +7,7 @@ java {
 }
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    options.release = 17
 }
 
 // JavaFX has a separate build for each operating system
@@ -15,10 +16,20 @@ def arm = System.getProperty('os.arch') == 'aarch64'
 def javafxPlatform = os.contains('win') ? 'win' :
         os.contains('mac') ? (arm ? 'mac-aarch64' : 'mac') : (arm ? 'linux-aarch64' : 'linux')
 
+def javafxVersion = '21.0.9'
+def javafxModules = ['base', 'graphics', 'controls']
+// Systems the Java version runs on. Intel Macs need other files with the same names as mac-aarch64.
+def javaAppPlatforms = ['win', 'linux', 'mac-aarch64']
+
+configurations {
+    javaAppJavafx { transitive = false }
+}
+
 dependencies {
     implementation project(':core')
-    ['base', 'graphics', 'controls'].each {
-        implementation "org.openjfx:javafx-${it}:21.0.9:${javafxPlatform}"
+    javafxModules.each { module ->
+        implementation "org.openjfx:javafx-${module}:${javafxVersion}:${javafxPlatform}"
+        javaAppPlatforms.each { javaAppJavafx "org.openjfx:javafx-${module}:${javafxVersion}:${it}" }
     }
     testImplementation platform('org.junit:junit-bom:5.13.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -38,20 +49,49 @@ test {
     testLogging { events 'failed'; exceptionFormat = 'full' }
 }
 
-// Builds a program with its own Java runtime. -PpackageType=msi (needs Windows and WiX 3) or app-image.
+// The Java version: one file that needs only Java 17 or newer.
+tasks.register('javaApp', Jar) {
+    group = 'distribution'
+    description = 'Builds one .jar that runs on Windows, Linux and Macs with Apple chips.'
+    archiveFileName = "PGP-App-${project.version}.jar"
+    destinationDirectory = layout.buildDirectory.dir('java-app')
+    manifest {
+        attributes 'Main-Class': application.mainClass.get(),
+                // Bouncy Castle has separate classes for newer Java versions
+                'Multi-Release': 'true',
+                // JavaFX loads system libraries, which Java 24 and newer otherwise warn about
+                'Enable-Native-Access': 'ALL-UNNAMED'
+    }
+    dependsOn configurations.runtimeClasspath
+    from sourceSets.main.output
+    from {
+        configurations.runtimeClasspath.filter { !it.name.startsWith('javafx-') }.collect { zipTree(it) }
+    }
+    from { configurations.javaAppJavafx.collect { zipTree(it) } }
+    // Signatures of the original files do not fit the combined file, and Java would refuse to start it
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/*.EC', '**/module-info.class',
+            'META-INF/MANIFEST.MF', 'META-INF/LICENSE*', 'javafx-swt.jar'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+// Builds a program with its own Java runtime. -PpackageType= one of
+//   app-image  a program folder
+//   portable   the same as a .zip that keeps the keys next to the program
+//   msi        a Windows installer (needs Windows and WiX 3)
 tasks.register('packageApp', Exec) {
     dependsOn 'installDist'
     group = 'distribution'
     description = 'Packages the desktop app together with a Java runtime.'
     def type = findProperty('packageType') ?: 'app-image'
-    def output = layout.buildDirectory.dir('package').get().asFile
+    def portable = type == 'portable'
+    def output = layout.buildDirectory.dir("package/${type}").get().asFile
     def launcher = javaToolchains.launcherFor(java.toolchain)
     inputs.dir layout.buildDirectory.dir('install/pgp-app/lib')
     outputs.dir output
     doFirst { delete output }
 
     def options = [
-            '--type', type,
+            '--type', portable ? 'app-image' : type,
             '--name', 'PGP App',
             '--app-version', project.version,
             '--vendor', 'PGP App',
@@ -64,6 +104,23 @@ tasks.register('packageApp', Exec) {
             // Keys made by other software can need 2 GiB to unlock
             '--java-options', '-XX:MaxRAMPercentage=50',
             '--dest', output.path]
+    if (portable) {
+        // Leave nothing behind in the user's profile. The program replaces $APPDIR by its "app" folder.
+        def data = os.contains('win') ? '$APPDIR/../data' : '$APPDIR/../../data'
+        options += ['--java-options', "-Dpgpapp.home=${data}",
+                    '--java-options', "-Djavafx.cachedir=${data}/cache",
+                    '--java-options', '-XX:-UsePerfData']
+        doLast {
+            copy {
+                from project(':core').file('src/main/resources/THIRD-PARTY-NOTICES.txt')
+                into new File(output, 'PGP App')
+            }
+            ant.zip(destfile: new File(output, "PGP-App-${project.version}-portable.zip")) {
+                // Not "includes", which would split the name at the space
+                fileset(dir: output) { include(name: 'PGP App/**') }
+            }
+        }
+    }
     if (os.contains('win')) {
         options += ['--icon', file('src/package/icon.ico').path]
         if (type == 'msi') {
