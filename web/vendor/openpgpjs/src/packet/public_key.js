@@ -141,8 +141,8 @@ class PublicKeyPacket {
         throw new Error('Legacy curve25519 cannot be used with v6 keys');
       }
       // The composite ML-DSA + EdDSA schemes MUST be used only with v6 keys.
-      if (this.version !== 6 && this.algorithm === enums.publicKey.pqc_mldsa_ed25519) {
-        throw new Error('Unexpected key version: ML-DSA algorithms can only be used with v6 keys');
+      if (this.version !== 6 && [enums.publicKey.pqc_mldsa_ed25519, enums.publicKey.pqc_mldsa_ed448, enums.publicKey.pqc_slhdsa_shake_256s].includes(this.algorithm)) {
+        throw new Error('Unexpected key version: ML-DSA and SLH-DSA algorithms can only be used with v6 keys');
       }
       this.publicParams = publicParams;
       pos += read;

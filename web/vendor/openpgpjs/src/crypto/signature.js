@@ -72,10 +72,15 @@ export function parseSignatureParams(algo, signature) {
       const mac = new ShortByteString(); read += mac.read(signature.subarray(read));
       return { read, signatureParams: { mac } };
     }
-    case enums.publicKey.pqc_mldsa_ed25519: {
-      const eccSignatureSize = 2 * elliptic.eddsa.getPayloadSize(enums.publicKey.ed25519);
+    case enums.publicKey.pqc_slhdsa_shake_256s: {
+      const slhdsaSignature = util.readExactSubarray(signature, read, read + 29792); read += slhdsaSignature.length;
+      return { read, signatureParams: { slhdsaSignature } };
+    }
+    case enums.publicKey.pqc_mldsa_ed25519:
+    case enums.publicKey.pqc_mldsa_ed448: {
+      const eccSignatureSize = 2 * elliptic.eddsa.getPayloadSize(algo === enums.publicKey.pqc_mldsa_ed448 ? enums.publicKey.ed448 : enums.publicKey.ed25519);
       const eccSignature = util.readExactSubarray(signature, read, read + eccSignatureSize); read += eccSignature.length;
-      const mldsaSignature = util.readExactSubarray(signature, read, read + 3309); read += mldsaSignature.length;
+      const mldsaSignature = util.readExactSubarray(signature, read, read + (algo === enums.publicKey.pqc_mldsa_ed448 ? 4627 : 3309)); read += mldsaSignature.length;
       return { read, signatureParams: { eccSignature, mldsaSignature } };
     }
     default:
@@ -155,7 +160,13 @@ export async function verify(algo, hashAlgo, signature, publicParams, privatePar
       const { keyMaterial } = privateParams;
       return hmac.verify(algo.getValue(), keyMaterial, signature.mac.data, hashed);
     }
-    case enums.publicKey.pqc_mldsa_ed25519: {
+    case enums.publicKey.pqc_slhdsa_shake_256s:
+      if (!postQuantum.signature.isCompatibleHashAlgo(algo, hashAlgo)) {
+        throw new Error('Unexpected hash algorithm for PQC signature: digest size too short');
+      }
+      return postQuantum.slhDsa.verify(publicParams.slhdsaPublicKey, hashed, signature);
+    case enums.publicKey.pqc_mldsa_ed25519:
+    case enums.publicKey.pqc_mldsa_ed448: {
       if (!postQuantum.signature.isCompatibleHashAlgo(algo, hashAlgo)) {
         // The signature hash algo MUST have digest larger than 256 bits
         // https://www.ietf.org/archive/id/draft-ietf-openpgp-pqc-10.html#section-9.4
@@ -237,7 +248,13 @@ export async function sign(algo, hashAlgo, publicKeyParams, privateKeyParams, da
       const mac = await hmac.sign(algo.getValue(), keyMaterial, hashed);
       return { mac: new ShortByteString(mac) };
     }
-    case enums.publicKey.pqc_mldsa_ed25519: {
+    case enums.publicKey.pqc_slhdsa_shake_256s:
+      if (!postQuantum.signature.isCompatibleHashAlgo(algo, hashAlgo)) {
+        throw new Error('Unexpected hash algorithm for PQC signature: digest size too short');
+      }
+      return postQuantum.slhDsa.sign(privateKeyParams.slhdsaSecretKey, hashed);
+    case enums.publicKey.pqc_mldsa_ed25519:
+    case enums.publicKey.pqc_mldsa_ed448: {
       if (!postQuantum.signature.isCompatibleHashAlgo(algo, hashAlgo)) {
         // The signature hash algo MUST have digest larger than 256 bits
         // https://www.ietf.org/archive/id/draft-ietf-openpgp-pqc-10.html#section-9.4

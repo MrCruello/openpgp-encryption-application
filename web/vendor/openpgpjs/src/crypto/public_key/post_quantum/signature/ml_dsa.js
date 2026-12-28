@@ -4,9 +4,15 @@ import enums from '../../../../enums.ts';
 import util from '../../../../util.js';
 import { getRandomBytes } from '../../../random.js';
 
+async function getMlDsa(algo) {
+  const { ml_dsa65, ml_dsa87 } = await import('../noble_post_quantum.ts');
+  return algo === enums.publicKey.pqc_mldsa_ed448 ? ml_dsa87 : ml_dsa65;
+}
+
 export async function generate(algo) {
   switch (algo) {
-    case enums.publicKey.pqc_mldsa_ed25519: {
+    case enums.publicKey.pqc_mldsa_ed25519:
+    case enums.publicKey.pqc_mldsa_ed448: {
       const mldsaSeed = getRandomBytes(32);
       const { mldsaSecretKey, mldsaPublicKey } = await expandSecretSeed(algo, mldsaSeed);
 
@@ -25,9 +31,10 @@ export async function generate(algo) {
  */
 export async function expandSecretSeed(algo, seed) {
   switch (algo) {
-    case enums.publicKey.pqc_mldsa_ed25519: {
-      const { ml_dsa65 } = await import('../noble_post_quantum.ts');
-      const { secretKey: mldsaSecretKey, publicKey: mldsaPublicKey } = ml_dsa65.keygen(seed);
+    case enums.publicKey.pqc_mldsa_ed25519:
+    case enums.publicKey.pqc_mldsa_ed448: {
+      const mlDsa = await getMlDsa(algo);
+      const { secretKey: mldsaSecretKey, publicKey: mldsaPublicKey } = mlDsa.keygen(seed);
 
       return { mldsaSecretKey, mldsaPublicKey };
     }
@@ -38,9 +45,10 @@ export async function expandSecretSeed(algo, seed) {
 
 export async function sign(algo, mldsaSecretKey, dataDigest) {
   switch (algo) {
-    case enums.publicKey.pqc_mldsa_ed25519: {
-      const { ml_dsa65 } = await import('../noble_post_quantum.ts');
-      const mldsaSignature = ml_dsa65.sign(mldsaSecretKey, dataDigest);
+    case enums.publicKey.pqc_mldsa_ed25519:
+    case enums.publicKey.pqc_mldsa_ed448: {
+      const mlDsa = await getMlDsa(algo);
+      const mldsaSignature = mlDsa.sign(dataDigest, mldsaSecretKey);
       return { mldsaSignature };
     }
     default:
@@ -50,9 +58,10 @@ export async function sign(algo, mldsaSecretKey, dataDigest) {
 
 export async function verify(algo, mldsaPublicKey, dataDigest, mldsaSignature) {
   switch (algo) {
-    case enums.publicKey.pqc_mldsa_ed25519: {
-      const { ml_dsa65 } = await import('../noble_post_quantum.ts');
-      return ml_dsa65.verify(mldsaPublicKey, dataDigest, mldsaSignature);
+    case enums.publicKey.pqc_mldsa_ed25519:
+    case enums.publicKey.pqc_mldsa_ed448: {
+      const mlDsa = await getMlDsa(algo);
+      return mlDsa.verify(mldsaSignature, dataDigest, mldsaPublicKey);
     }
     default:
       throw new Error('Unsupported signature algorithm');
@@ -61,7 +70,8 @@ export async function verify(algo, mldsaPublicKey, dataDigest, mldsaSignature) {
 
 export async function validateParams(algo, mldsaPublicKey, mldsaSeed) {
   switch (algo) {
-    case enums.publicKey.pqc_mldsa_ed25519: {
+    case enums.publicKey.pqc_mldsa_ed25519:
+    case enums.publicKey.pqc_mldsa_ed448: {
       const { mldsaPublicKey: expectedPublicKey } = await expandSecretSeed(algo, mldsaSeed);
       return util.equalsUint8Array(mldsaPublicKey, expectedPublicKey);
     }

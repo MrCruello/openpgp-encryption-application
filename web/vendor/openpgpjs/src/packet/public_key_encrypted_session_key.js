@@ -26,7 +26,8 @@ import { UnsupportedError } from './packet.js';
 const algosWithV3CleartextSessionKeyAlgorithm = new Set([
   enums.publicKey.x25519,
   enums.publicKey.x448,
-  enums.publicKey.pqc_mlkem_x25519
+  enums.publicKey.pqc_mlkem_x25519,
+  enums.publicKey.pqc_mlkem_x448
 ]);
 
 /**
@@ -250,6 +251,7 @@ function encodeSessionKey(version, keyAlgo, cipherAlgo, sessionKeyData) {
     case enums.publicKey.x25519:
     case enums.publicKey.x448:
     case enums.publicKey.pqc_mlkem_x25519:
+    case enums.publicKey.pqc_mlkem_x448:
       return sessionKeyData;
     default:
       throw new Error('Unsupported public key algorithm');
@@ -299,6 +301,7 @@ function decodeSessionKey(version, keyAlgo, decryptedData, randomSessionKey) {
     case enums.publicKey.x25519:
     case enums.publicKey.x448:
     case enums.publicKey.pqc_mlkem_x25519:
+    case enums.publicKey.pqc_mlkem_x448:
       return {
         sessionKeyAlgorithm: null,
         sessionKey: decryptedData

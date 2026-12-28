@@ -97,7 +97,8 @@ export async function publicKeyEncrypt(keyAlgo, symmetricAlgo, publicParams, pri
       const c = await modeInstance.encrypt(data, iv, new Uint8Array());
       return { aeadMode: new AEADEnum(aeadMode), iv, c: new ShortByteString(c) };
     }
-    case enums.publicKey.pqc_mlkem_x25519: {
+    case enums.publicKey.pqc_mlkem_x25519:
+    case enums.publicKey.pqc_mlkem_x448: {
       const { eccPublicKey, mlkemPublicKey } = publicParams;
       const { eccCipherText, mlkemCipherText, wrappedKey } = await postQuantum.kem.encrypt(keyAlgo, eccPublicKey, mlkemPublicKey, data);
       const C = ECDHXSymmetricKey.fromObject({ algorithm: symmetricAlgo, wrappedKey });
@@ -166,7 +167,8 @@ export async function publicKeyDecrypt(keyAlgo, publicKeyParams, privateKeyParam
       const modeInstance = await mode(algoValue, keyMaterial);
       return modeInstance.decrypt(c.data, iv, new Uint8Array());
     }
-    case enums.publicKey.pqc_mlkem_x25519: {
+    case enums.publicKey.pqc_mlkem_x25519:
+    case enums.publicKey.pqc_mlkem_x448: {
       const { eccSecretKey, mlkemSecretKey } = privateKeyParams;
       const { eccPublicKey, mlkemPublicKey } = publicKeyParams;
       const { eccCipherText, mlkemCipherText, C } = sessionKeyParams;
@@ -243,14 +245,20 @@ export function parsePublicKeyParams(algo, bytes) {
       const digest = bytes.subarray(read, read + digestLength); read += digestLength;
       return { read: read, publicParams: { cipher: algo, digest } };
     }
-    case enums.publicKey.pqc_mlkem_x25519: {
-      const eccPublicKey = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(enums.publicKey.x25519)); read += eccPublicKey.length;
-      const mlkemPublicKey = util.readExactSubarray(bytes, read, read + 1184); read += mlkemPublicKey.length;
+    case enums.publicKey.pqc_mlkem_x25519:
+    case enums.publicKey.pqc_mlkem_x448: {
+      const eccPublicKey = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(algo === enums.publicKey.pqc_mlkem_x448 ? enums.publicKey.x448 : enums.publicKey.x25519)); read += eccPublicKey.length;
+      const mlkemPublicKey = util.readExactSubarray(bytes, read, read + (algo === enums.publicKey.pqc_mlkem_x448 ? 1568 : 1184)); read += mlkemPublicKey.length;
       return { read, publicParams: { eccPublicKey, mlkemPublicKey } };
     }
-    case enums.publicKey.pqc_mldsa_ed25519: {
-      const eccPublicKey = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(enums.publicKey.ed25519)); read += eccPublicKey.length;
-      const mldsaPublicKey = util.readExactSubarray(bytes, read, read + 1952); read += mldsaPublicKey.length;
+    case enums.publicKey.pqc_slhdsa_shake_256s: {
+      const slhdsaPublicKey = util.readExactSubarray(bytes, read, read + 64); read += slhdsaPublicKey.length;
+      return { read, publicParams: { slhdsaPublicKey } };
+    }
+    case enums.publicKey.pqc_mldsa_ed25519:
+    case enums.publicKey.pqc_mldsa_ed448: {
+      const eccPublicKey = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(algo === enums.publicKey.pqc_mldsa_ed448 ? enums.publicKey.ed448 : enums.publicKey.ed25519)); read += eccPublicKey.length;
+      const mldsaPublicKey = util.readExactSubarray(bytes, read, read + (algo === enums.publicKey.pqc_mldsa_ed448 ? 2592 : 1952)); read += mldsaPublicKey.length;
       return { read, publicParams: { eccPublicKey, mldsaPublicKey } };
     }
     default:
@@ -324,14 +332,20 @@ export async function parsePrivateKeyParams(algo, bytes, publicParams) {
       const keyMaterial = bytes.subarray(read, read + keySize); read += keySize;
       return { read, privateParams: { hashSeed, keyMaterial } };
     }
-    case enums.publicKey.pqc_mlkem_x25519: {
-      const eccSecretKey = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(enums.publicKey.x25519)); read += eccSecretKey.length;
+    case enums.publicKey.pqc_mlkem_x25519:
+    case enums.publicKey.pqc_mlkem_x448: {
+      const eccSecretKey = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(algo === enums.publicKey.pqc_mlkem_x448 ? enums.publicKey.x448 : enums.publicKey.x25519)); read += eccSecretKey.length;
       const mlkemSeed = util.readExactSubarray(bytes, read, read + 64); read += mlkemSeed.length;
       const { mlkemSecretKey } = await postQuantum.kem.mlkemExpandSecretSeed(algo, mlkemSeed);
       return { read, privateParams: { eccSecretKey, mlkemSecretKey, mlkemSeed } };
     }
-    case enums.publicKey.pqc_mldsa_ed25519: {
-      const eccSecretKey = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(enums.publicKey.ed25519)); read += eccSecretKey.length;
+    case enums.publicKey.pqc_slhdsa_shake_256s: {
+      const slhdsaSecretKey = util.readExactSubarray(bytes, read, read + 128); read += slhdsaSecretKey.length;
+      return { read, privateParams: { slhdsaSecretKey } };
+    }
+    case enums.publicKey.pqc_mldsa_ed25519:
+    case enums.publicKey.pqc_mldsa_ed448: {
+      const eccSecretKey = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(algo === enums.publicKey.pqc_mldsa_ed448 ? enums.publicKey.ed448 : enums.publicKey.ed25519)); read += eccSecretKey.length;
       const mldsaSeed = util.readExactSubarray(bytes, read, read + 32); read += mldsaSeed.length;
       const { mldsaSecretKey } = await postQuantum.signature.mldsaExpandSecretSeed(algo, mldsaSeed);
       return { read, privateParams: { eccSecretKey, mldsaSecretKey, mldsaSeed } };
@@ -399,9 +413,10 @@ export function parseEncSessionKeyParams(algo, bytes) {
 
       return { aeadMode, iv, c };
     }
-    case enums.publicKey.pqc_mlkem_x25519: {
-      const eccCipherText = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(enums.publicKey.x25519)); read += eccCipherText.length;
-      const mlkemCipherText = util.readExactSubarray(bytes, read, read + 1088); read += mlkemCipherText.length;
+    case enums.publicKey.pqc_mlkem_x25519:
+    case enums.publicKey.pqc_mlkem_x448: {
+      const eccCipherText = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(algo === enums.publicKey.pqc_mlkem_x448 ? enums.publicKey.x448 : enums.publicKey.x25519)); read += eccCipherText.length;
+      const mlkemCipherText = util.readExactSubarray(bytes, read, read + (algo === enums.publicKey.pqc_mlkem_x448 ? 1568 : 1088)); read += mlkemCipherText.length;
       const C = new ECDHXSymmetricKey(); C.read(bytes.subarray(read));
       return { eccCipherText, mlkemCipherText, C }; // eccCipherText || mlkemCipherText || len(C) || C
     }
@@ -426,11 +441,16 @@ export function serializeParams(algo, params) {
     enums.publicKey.aead,
     enums.publicKey.hmac,
     enums.publicKey.pqc_mlkem_x25519,
-    enums.publicKey.pqc_mldsa_ed25519
+    enums.publicKey.pqc_mlkem_x448,
+    enums.publicKey.pqc_mldsa_ed25519,
+    enums.publicKey.pqc_mldsa_ed448,
+    enums.publicKey.pqc_slhdsa_shake_256s
   ]);
 
   const excludedFields = {
     [enums.publicKey.pqc_mlkem_x25519]: new Set(['mlkemSecretKey']), // only `mlkemSeed` is serialized
+    [enums.publicKey.pqc_mlkem_x448]: new Set(['mlkemSecretKey']),
+    [enums.publicKey.pqc_mldsa_ed448]: new Set(['mldsaSecretKey']),
     [enums.publicKey.pqc_mldsa_ed25519]: new Set(['mldsaSecretKey']) // only `mldsaSeed` is serialized
   };
 
@@ -504,14 +524,21 @@ export async function generateParams(algo, bits, oid, symmetric) {
       return createSymmetricParams(keyMaterial, new SymAlgoEnum(symmetric));
     }
     case enums.publicKey.pqc_mlkem_x25519:
+    case enums.publicKey.pqc_mlkem_x448:
       return postQuantum.kem.generate(algo).then(({ eccSecretKey, eccPublicKey, mlkemSeed, mlkemSecretKey, mlkemPublicKey }) => ({
         privateParams: { eccSecretKey, mlkemSeed, mlkemSecretKey },
         publicParams: { eccPublicKey, mlkemPublicKey }
       }));
     case enums.publicKey.pqc_mldsa_ed25519:
+    case enums.publicKey.pqc_mldsa_ed448:
       return postQuantum.signature.generate(algo).then(({ eccSecretKey, eccPublicKey, mldsaSeed, mldsaSecretKey, mldsaPublicKey }) => ({
         privateParams: { eccSecretKey, mldsaSeed, mldsaSecretKey },
         publicParams: { eccPublicKey, mldsaPublicKey }
+      }));
+    case enums.publicKey.pqc_slhdsa_shake_256s:
+      return postQuantum.slhDsa.generate().then(({ secretKey, publicKey }) => ({
+        privateParams: { slhdsaSecretKey: secretKey },
+        publicParams: { slhdsaPublicKey: publicKey }
       }));
     case enums.publicKey.dsa:
     case enums.publicKey.elgamal:
@@ -604,12 +631,16 @@ export async function validateParams(algo, publicParams, privateParams) {
       return keySize === keyMaterial.length &&
         util.equalsUint8Array(digest, await computeDigest(enums.hash.sha256, hashSeed));
     }
-    case enums.publicKey.pqc_mlkem_x25519: {
+    case enums.publicKey.pqc_mlkem_x25519:
+    case enums.publicKey.pqc_mlkem_x448: {
       const { eccSecretKey, mlkemSeed } = privateParams;
       const { eccPublicKey, mlkemPublicKey } = publicParams;
       return postQuantum.kem.validateParams(algo, eccPublicKey, eccSecretKey, mlkemPublicKey, mlkemSeed);
     }
-    case enums.publicKey.pqc_mldsa_ed25519: {
+    case enums.publicKey.pqc_slhdsa_shake_256s:
+      return postQuantum.slhDsa.validateParams(publicParams.slhdsaPublicKey, privateParams.slhdsaSecretKey);
+    case enums.publicKey.pqc_mldsa_ed25519:
+    case enums.publicKey.pqc_mldsa_ed448: {
       const { eccSecretKey, mldsaSeed } = privateParams;
       const { eccPublicKey, mldsaPublicKey } = publicParams;
       return postQuantum.signature.validateParams(algo, eccPublicKey, eccSecretKey, mldsaPublicKey, mldsaSeed);
